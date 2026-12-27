@@ -1,0 +1,127 @@
+SQLite 3.49.1. Даты примеров — май 2027 года.
+
+R1. Один номер. Исходная бронь №1 занимает №103 с 10 по 12 мая.
+Бронь Анны на №101 с 10 по 12 мая
+  Ожидалось: 2
+  Получено:  2
+Ночи брони №2
+  Ожидалось: [(101, '2027-05-10'), (101, '2027-05-11')]
+  Получено:  [(101, '2027-05-10'), (101, '2027-05-11')]
+Борис запрашивает №101 на те же даты
+  Ожидалось: 'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+  Получено:  'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+После отказа остались только брони №1 и №2
+  Ожидалось: [(1,), (2,)]
+  Получено:  [(1,), (2,)]
+Борис заезжает в №101 в день выезда Анны
+  Ожидалось: 3
+  Получено:  3
+
+R1. База принимает только существующие даты в формате ГГГГ-ММ-ДД.
+Бронь №106 с датой заезда 2027-02-30
+  Ожидалось: 'CHECK constraint failed: date(check_in) IS check_in'
+  Получено:  'CHECK constraint failed: date(check_in) IS check_in'
+Бронь №106 с датой заезда abc
+  Ожидалось: 'CHECK constraint failed: date(check_in) IS check_in'
+  Получено:  'CHECK constraint failed: date(check_in) IS check_in'
+После отказов брони, связи и ночи не изменились
+  Ожидалось: True
+  Получено:  True
+R1 → R2. Брони, связи и ночи совпадают
+  Ожидалось: True
+  Получено:  True
+R2. Нарушения внешних ключей
+  Ожидалось: []
+  Получено:  []
+
+R2. Несколько номеров. №102 свободен, №103 занят исходной бронью.
+Заявка на №102 и №103 с 10 по 12 мая
+  Ожидалось: 'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+  Получено:  'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+Откат убрал и строку брони, и уже добавленные ночи №102
+  Ожидалось: True
+  Получено:  True
+Заявка на свободные №102 и №104 на те же даты
+  Ожидалось: 4
+  Получено:  4
+Одна бронь связывает два номера
+  Ожидалось: [(4, 102), (4, 104)]
+  Получено:  [(4, 102), (4, 104)]
+R2 → R3. Брони, связи и ночи совпадают
+  Ожидалось: True
+  Получено:  True
+R3. Нарушения внешних ключей
+  Ожидалось: []
+  Получено:  []
+
+R3. Ремонт. №105 свободен, №103 всё ещё занят исходной бронью.
+Создание ремонта №105
+  Ожидалось: 1
+  Получено:  1
+Попытка забронировать №105 во время ремонта
+  Ожидалось: 'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+  Получено:  'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+Попытка закрыть на ремонт занятый №103
+  Ожидалось: 'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+  Получено:  'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+В таблице остался только первый ремонт
+  Ожидалось: [(1, 105)]
+  Получено:  [(1, 105)]
+После снятия ремонта номер №105 снова можно забронировать
+  Ожидалось: 5
+  Получено:  5
+
+R3. База принимает только существующие даты в формате ГГГГ-ММ-ДД.
+Бронь №106 с датой заезда 2027-02-30
+  Ожидалось: 'CHECK constraint failed: date(check_in) IS check_in'
+  Получено:  'CHECK constraint failed: date(check_in) IS check_in'
+Бронь №106 с датой заезда abc
+  Ожидалось: 'CHECK constraint failed: date(check_in) IS check_in'
+  Получено:  'CHECK constraint failed: date(check_in) IS check_in'
+Ремонт №106 с датой начала 2027-02-30
+  Ожидалось: 'CHECK constraint failed: date(start_date) IS start_date'
+  Получено:  'CHECK constraint failed: date(start_date) IS start_date'
+После отказов брони, связи и ночи не изменились
+  Ожидалось: True
+  Получено:  True
+
+Итоговая схема совпала по таблицам, столбцам, первичным и внешним ключам.
+
+R3. Два соединения запрашивают №112 на одни даты.
+№112, первая операция — бронь, затем COMMIT. Вторая операция до завершения первой
+  Ожидалось: 'database is locked'
+  Получено:  'database is locked'
+Повтор второй операции после COMMIT
+  Ожидалось: 'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+  Получено:  'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+Итог по №112: две ночи занимает бронь
+  Ожидалось: [(1, 0), (1, 0)]
+  Получено:  [(1, 0), (1, 0)]
+№112, первая операция — ремонт, затем COMMIT. Вторая операция до завершения первой
+  Ожидалось: 'database is locked'
+  Получено:  'database is locked'
+Повтор второй операции после COMMIT
+  Ожидалось: 'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+  Получено:  'UNIQUE constraint failed: room_nights.room_id, room_nights.night_date'
+Итог по №112: две ночи занимает ремонт
+  Ожидалось: [(0, 1), (0, 1)]
+  Получено:  [(0, 1), (0, 1)]
+№112, первая операция — бронь, затем ROLLBACK. Вторая операция до завершения первой
+  Ожидалось: 'database is locked'
+  Получено:  'database is locked'
+Повтор второй операции после ROLLBACK
+  Ожидалось: True
+  Получено:  True
+Итог по №112: две ночи занимает ремонт
+  Ожидалось: [(0, 1), (0, 1)]
+  Получено:  [(0, 1), (0, 1)]
+
+Контрпример. Тот же календарь без ключа (room_id, night_date).
+Ремонт №112 поверх брони на те же ночи
+  Ожидалось: 'Операция прошла'
+  Получено:  'Операция прошла'
+Записей на каждую ночь №112
+  Ожидалось: [('2027-05-10', 1, 1), ('2027-05-11', 1, 1)]
+  Получено:  [('2027-05-10', 1, 1), ('2027-05-11', 1, 1)]
+
+Все проверки пройдены.
